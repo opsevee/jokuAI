@@ -5,7 +5,7 @@ export default {
     if (url.pathname === "/api/chat" && request.method === "POST") {
       const body = await request.text();
       const apiUrl =
-        "https://googleapis.com";
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
       const response = await fetch(apiUrl, {
         method: "POST",

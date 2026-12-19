@@ -8,7 +8,7 @@ export default {
         const messages = [];
 
         const sysParts = payload?.systemInstruction?.parts || payload?.system_instruction?.parts || [];
-        const sysText = sysParts.map((p) => p.text || "").filter(Boolean).join("\n");
+        const sysText = sysParts.map((p) => String(p?.text || "")).filter(Boolean).join("\n");
         if (sysText) {
           messages.push({ role: "system", content: sysText });
         }
@@ -16,7 +16,7 @@ export default {
         for (const item of payload?.contents || []) {
           const role = item.role === "model" ? "assistant" : "user";
           const text = (item.parts || [])
-            .map((p) => (p.text ? p.text : p.inlineData ? "[Liitetiedosto ohitettu tekstimallissa]" : ""))
+            .map((p) => (p?.text ? String(p.text) : p?.inlineData ? "[Liitetiedosto ohitettu tekstimallissa]" : ""))
             .filter(Boolean)
             .join("\n");
           if (text) {
@@ -26,10 +26,18 @@ export default {
 
         const cfg = payload?.generationConfig || {};
         const aiInput = { messages };
-        if (typeof cfg.temperature === "number") aiInput.temperature = cfg.temperature;
-        if (typeof cfg.topP === "number") aiInput.top_p = cfg.topP;
-        if (typeof cfg.topK === "number") aiInput.top_k = cfg.topK;
-        if (typeof cfg.maxOutputTokens === "number") aiInput.max_tokens = cfg.maxOutputTokens;
+        if (typeof cfg.temperature === "number" && Number.isFinite(cfg.temperature)) {
+          aiInput.temperature = Math.min(5, Math.max(0, cfg.temperature));
+        }
+        if (typeof cfg.topP === "number" && Number.isFinite(cfg.topP)) {
+          aiInput.top_p = Math.min(1, Math.max(0.001, cfg.topP));
+        }
+        if (typeof cfg.topK === "number" && Number.isFinite(cfg.topK)) {
+          aiInput.top_k = Math.min(50, Math.max(1, Math.round(cfg.topK)));
+        }
+        if (typeof cfg.maxOutputTokens === "number" && Number.isFinite(cfg.maxOutputTokens)) {
+          aiInput.max_tokens = Math.max(1, Math.round(cfg.maxOutputTokens));
+        }
 
         const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", aiInput);
         const replyText =

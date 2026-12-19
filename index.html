@@ -436,43 +436,7 @@
     <div class="drop-card">Pudota tiedostot tähän liitettäväksi keskusteluun</div>
   </div>
 
-  <div class="auth-backdrop open" id="authScreen">
-    <div class="auth-card">
-      <div class="auth-head">
-        <div class="logo">j</div>
-        <h2>jokuAI</h2>
-      </div>
-      <p class="auth-sub">Kirjaudu sisään käyttääksesi tekoälyä.</p>
-
-      <div class="auth-tabs" role="tablist">
-        <button class="auth-tab active" type="button" data-tab="login">Kirjaudu</button>
-        <button class="auth-tab" type="button" data-tab="register">Luo tili</button>
-      </div>
-
-      <form class="auth-form active" id="loginForm" data-form="login" autocomplete="on">
-        <label>Sähköposti<input type="email" id="loginEmail" autocomplete="username" required /></label>
-        <label>Salasana<input type="password" id="loginPass" autocomplete="current-password" required /></label>
-        <button class="send-btn" type="submit">Kirjaudu</button>
-      </form>
-
-      <form class="auth-form" id="registerForm" data-form="register" autocomplete="on">
-        <label>Sähköposti<input type="email" id="regEmail" autocomplete="username" required /></label>
-        <label>Salasana (väh. 8 merkkiä)<input type="password" id="regPass" autocomplete="new-password" minlength="8" required /></label>
-        <label>Salasana uudelleen<input type="password" id="regPass2" autocomplete="new-password" minlength="8" required /></label>
-        <button class="send-btn" type="submit">Luo tili</button>
-      </form>
-
-      <div class="auth-msg" id="authMsg" role="status"></div>
-      <div class="auth-tools">
-        <button class="auth-link" id="backupExportBtn" type="button">Lataa varmuuskopio</button>
-        <button class="auth-link" id="backupImportBtn" type="button">Palauta varmuuskopiosta</button>
-        <input type="file" id="backupFile" accept="application/json" hidden />
-      </div>
-      <p class="auth-note">Tilit ja keskustelut tallentuvat tähän selaimeen. Salasanoja ei tallenneta selkotekstinä, vain suojattu tiiviste.</p>
-    </div>
-  </div>
-
-  <div class="app locked">
+  <div class="app">
     <aside>
       <button class="new-chat-btn" id="newChatBtn" type="button">+ Uusi keskustelu</button>
       <div class="threads" id="threads"></div>
@@ -505,8 +469,6 @@
           </select>
           <button class="ghost-btn" id="settingsBtn" type="button">Asetukset</button>
           <button class="ghost-btn" id="newChatMobileBtn" type="button">+ Uusi</button>
-          <span class="user-chip" id="userChip"></span>
-          <button class="ghost-btn" id="logoutBtn" type="button">Kirjaudu ulos</button>
         </div>
       </header>
 
@@ -1209,31 +1171,7 @@
     themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
     langSelect.addEventListener("change", () => { if (state) renderAll(); });
 
-    const USERS_KEY = "jokuAI_users_v1";
     const SESSION_KEY = "jokuAI_session_v1";
-    const LEGACY_FLAG = "jokuAI_legacy_migrated";
-    const PBKDF2_ITER = 150000;
-
-    const authScreen = document.getElementById("authScreen");
-    const appEl = document.querySelector(".app");
-    const authMsg = document.getElementById("authMsg");
-    const userChip = document.getElementById("userChip");
-    let pendingCode = null;
-    let failedLogins = 0;
-
-    const textEnc = new TextEncoder();
-    const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-    const fromB64 = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
-    const newSalt = () => toB64(crypto.getRandomValues(new Uint8Array(16)));
-    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-    const normEmail = (e) => e.trim().toLowerCase();
-    const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
-
-    async function hashSecret(secret, saltB64) {
-      const key = await crypto.subtle.importKey("raw", textEnc.encode(secret), "PBKDF2", false, ["deriveBits"]);
-      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromB64(saltB64), iterations: PBKDF2_ITER, hash: "SHA-256" }, key, 256);
-      return toB64(bits);
-    }
     const IDB_NAME = "jokuAI_backup";
     const idb = () => new Promise((res, rej) => { const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const ownKeys = () => Object.keys(localStorage).filter(k => k.startsWith("jokuAI_") && k !== SESSION_KEY);
@@ -1247,127 +1185,23 @@
         if (snap) for (const [k, v] of Object.entries(snap)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
       } catch {}
     }
-    function getUsers() {
-      try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}") || {}; } catch { return {}; }
-    }
-    function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); mirrorStore(); }
 
-    function setAuthMsg(text, kind = "") {
-      authMsg.textContent = text;
-      authMsg.className = "auth-msg " + kind;
-    }
-    function showAuthTab(name) {
-      document.querySelectorAll(".auth-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
-      document.querySelectorAll(".auth-form").forEach(f => f.classList.toggle("active", f.dataset.form === name));
-      setAuthMsg("");
-    }
-    document.querySelectorAll(".auth-tab").forEach(b => b.addEventListener("click", () => showAuthTab(b.dataset.tab)));
-
-    function startSession(email) {
-      localStorage.setItem(SESSION_KEY, email);
-      storageKey = STORAGE_KEY + ":" + email;
-      if (localStorage.getItem(STORAGE_KEY) && !localStorage.getItem(LEGACY_FLAG) && !localStorage.getItem(storageKey)) {
-        localStorage.setItem(storageKey, localStorage.getItem(STORAGE_KEY));
-        localStorage.setItem(LEGACY_FLAG, "1");
-      }
+    async function init() {
+      navigator.storage?.persist?.();
+      await restoreStore();
+      // Käytä aiemmin kirjautuneen käyttäjän keskusteluja, jos niitä on
+      const saved = localStorage.getItem(SESSION_KEY);
+      const userKeys = Object.keys(localStorage).filter(k => k.startsWith(STORAGE_KEY + ":"));
+      if (saved && localStorage.getItem(STORAGE_KEY + ":" + saved)) storageKey = STORAGE_KEY + ":" + saved;
+      else if (userKeys.length) storageKey = userKeys[0];
+      else storageKey = STORAGE_KEY;
       state = loadState();
-      userChip.textContent = email;
-      userChip.title = email;
-      authScreen.classList.remove("open");
-      appEl.classList.remove("locked");
-      setAuthMsg("");
       renderAll();
       promptEl.focus();
     }
 
-    function logout() {
-      localStorage.removeItem(SESSION_KEY);
-      storageKey = null;
-      state = null;
-      pendingCode = null;
-      chatEl.innerHTML = "";
-      threadsEl.innerHTML = "";
-      appEl.classList.add("locked");
-      authScreen.classList.add("open");
-      document.getElementById("loginPass").value = "";
-      showAuthTab("login");
-    }
-    document.getElementById("logoutBtn").addEventListener("click", logout);
-
-    document.getElementById("registerForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = normEmail(document.getElementById("regEmail").value);
-      const pw = document.getElementById("regPass").value;
-      const pw2 = document.getElementById("regPass2").value;
-      if (!validEmail(email)) return setAuthMsg("Anna kelvollinen sähköpostiosoite.", "err");
-      if (pw.length < 8) return setAuthMsg("Salasanan pitää olla vähintään 8 merkkiä.", "err");
-      if (pw !== pw2) return setAuthMsg("Salasanat eivät täsmää.", "err");
-      const users = getUsers();
-      if (users[email]?.hash) return setAuthMsg("Tili on jo olemassa. Kirjaudu sisään.", "err");
-      try {
-        const salt = newSalt();
-        users[email] = { salt, hash: await hashSecret(pw, salt), created: Date.now() };
-        saveUsers(users);
-        startSession(email);
-      } catch (err) {
-        setAuthMsg("Tilin luonti epäonnistui: " + err.message, "err");
-      }
-    });
-
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = normEmail(document.getElementById("loginEmail").value);
-      const pw = document.getElementById("loginPass").value;
-      if (failedLogins) await sleep(Math.min(failedLogins * 600, 4000));
-      try {
-        const u = getUsers()[email];
-        const salt = u?.salt || newSalt();
-        const hash = await hashSecret(pw, salt);
-        if (!u || !u.hash || hash !== u.hash) {
-          failedLogins++;
-          return setAuthMsg(u && !u.hash ? "Tilillä ei ole salasanaa. Luo tili uudelleen samalla sähköpostilla." : "Väärä sähköposti tai salasana.", "err");
-        }
-        failedLogins = 0;
-        startSession(email);
-      } catch (err) {
-        setAuthMsg("Kirjautuminen epäonnistui: " + err.message, "err");
-      }
-    });
-
-    async function initAuth() {
-      if (!window.crypto || !crypto.subtle) {
-        setAuthMsg("Selaimesi ei tue salausta tässä osoitteessa. Avaa sivu https://-osoitteesta tai localhostista.", "err");
-        return;
-      }
-      navigator.storage?.persist?.();
-      await restoreStore();
-      const saved = localStorage.getItem(SESSION_KEY);
-      if (saved && getUsers()[saved]) startSession(saved);
-    }
-
-    document.getElementById("backupExportBtn").addEventListener("click", () => {
-      const o = {}; ownKeys().forEach(k => o[k] = localStorage.getItem(k));
-      downloadFile("jokuAI-varmuuskopio.json", JSON.stringify(o), "application/json");
-      setAuthMsg("Varmuuskopio ladattu. Säilytä se turvallisessa paikassa.", "ok");
-    });
-    const backupFile = document.getElementById("backupFile");
-    document.getElementById("backupImportBtn").addEventListener("click", () => backupFile.click());
-    backupFile.addEventListener("change", async () => {
-      try {
-        const o = JSON.parse(await backupFile.files[0].text());
-        for (const [k, v] of Object.entries(o)) {
-          if (!k.startsWith("jokuAI_") || k === SESSION_KEY || typeof v !== "string") continue;
-          if (k === USERS_KEY) localStorage.setItem(k, JSON.stringify({ ...JSON.parse(v), ...getUsers() }));
-          else if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
-        }
-        mirrorStore();
-        setAuthMsg("Varmuuskopio palautettu. Voit nyt kirjautua sisään.", "ok");
-      } catch { setAuthMsg("Varmuuskopion lukeminen epäonnistui.", "err"); }
-      backupFile.value = "";
-    });
-
     applyTheme("system");
-    initAuth();
+    init();
   </script>
 </body>
 </html>

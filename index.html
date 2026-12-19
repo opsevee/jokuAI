@@ -534,6 +534,7 @@
   </div>
 
   <script>
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const LOCKED_API_KEY = Object.freeze("");
     const MODEL_ID = "gemini-3.5-flash-lite";
     const STORAGE_KEY = "jokuAI_threads_v1";

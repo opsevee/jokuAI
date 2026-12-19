@@ -3,7 +3,7 @@ export async function onRequestPost(context) {
   const body = await request.text();
 
   const url =
-    "https://googleapis.com";
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
   const response = await fetch(url, {
     method: "POST",

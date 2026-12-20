@@ -4,482 +4,255 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>jokuAI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-1: #060914;
-      --bg-2: #0f142b;
-      --accent: #7c5cff;
-      --accent-2: #00e0ff;
-      --accent-3: #ff4fd8;
-      --surface: rgba(14, 19, 38, 0.78);
-      --surface-strong: rgba(20, 26, 52, 0.94);
-      --sidebar: rgba(10, 14, 30, 0.88);
-      --border: rgba(255, 255, 255, 0.12);
-      --text: #f4f7ff;
-      --muted: #98a6cc;
-      --user-bubble: linear-gradient(135deg, #6c47ff, #00b8e6);
-      --ai-bubble: rgba(255, 255, 255, 0.06);
-      --code-bg: rgba(4, 7, 18, 0.9);
-      --shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
-    }
-
-    [data-theme="light"] {
-      --bg-1: #edf2ff;
-      --bg-2: #d8e4ff;
-      --accent: #5b3df5;
-      --accent-2: #0088cc;
-      --accent-3: #d936a8;
-      --surface: rgba(255, 255, 255, 0.82);
-      --surface-strong: rgba(255, 255, 255, 0.96);
-      --sidebar: rgba(240, 245, 255, 0.94);
-      --border: rgba(16, 24, 56, 0.12);
-      --text: #0f172a;
-      --muted: #526085;
-      --user-bubble: linear-gradient(135deg, #5b3df5, #0088cc);
-      --ai-bubble: rgba(16, 24, 56, 0.05);
-      --code-bg: #10172b;
-      --shadow: 0 24px 60px rgba(24, 39, 92, 0.16);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: var(--text);
-      min-height: 100dvh;
-      background:
-        radial-gradient(circle at 12% 16%, rgba(124, 92, 255, 0.34), transparent 40%),
-        radial-gradient(circle at 88% 12%, rgba(0, 224, 255, 0.25), transparent 38%),
-        radial-gradient(circle at 52% 96%, rgba(255, 79, 216, 0.18), transparent 42%),
-        linear-gradient(160deg, var(--bg-1), var(--bg-2));
-      display: grid;
-      place-items: center;
-      padding: 16px;
-      overflow-x: hidden;
-      overflow-y: auto;
-    }
-
-    .orb {
-      position: fixed; border-radius: 999px; filter: blur(90px);
-      pointer-events: none; opacity: 0.45; animation: drift 16s ease-in-out infinite alternate;
-    }
-    .orb.a { width: 360px; height: 360px; background: var(--accent); top: -100px; left: -80px; }
-    .orb.b { width: 320px; height: 320px; background: var(--accent-2); bottom: -100px; right: -60px; animation-delay: -6s; }
-    .orb.c { width: 240px; height: 240px; background: var(--accent-3); top: 42%; left: 55%; animation-delay: -3s; opacity: 0.22; }
-    @keyframes drift {
-      0% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(26px, -18px) scale(1.08); }
-      100% { transform: translate(-14px, 20px) scale(0.97); }
-    }
-
-    .app {
-      position: relative; width: min(1240px, 100%); height: min(92dvh, 920px); min-height: 0;
-      display: grid; grid-template-columns: 276px 1fr;
-      background: var(--surface); backdrop-filter: blur(26px) saturate(155%);
-      border: 1px solid var(--border); border-radius: 28px; box-shadow: var(--shadow); overflow: hidden;
-    }
-
-    .drop-overlay {
-      position: fixed; inset: 0; z-index: 50;
-      display: none; place-items: center;
-      background: rgba(10, 14, 32, 0.72); backdrop-filter: blur(10px);
-      border: 3px dashed var(--accent-2);
-    }
-    .drop-overlay.active { display: grid; }
-    .drop-card {
-      padding: 34px 44px; border-radius: 24px; text-align: center;
-      background: var(--surface-strong); border: 1px solid var(--border);
-      box-shadow: var(--shadow); font-size: 1.15rem; font-weight: 700;
-    }
-
-    aside {
-      background: var(--sidebar); border-right: 1px solid var(--border);
-      display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; padding: 16px; gap: 12px;
-    }
-
-    .new-chat-btn {
-      width: 100%; padding: 11px 14px; border: none; border-radius: 14px; color: #fff; font-weight: 700;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: 0 10px 24px rgba(124, 92, 255, 0.35); cursor: pointer;
-    }
-
-    .threads { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; }
-    .thread-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 9px 11px; border-radius: 12px; border: 1px solid transparent; cursor: pointer;
-    }
-    .thread-item:hover { background: var(--ai-bubble); }
-    .thread-item.active { background: rgba(124, 92, 255, 0.16); border-color: rgba(124, 92, 255, 0.45); }
-    .thread-title {
-      flex: 1; background: none; border: none; color: var(--text); text-align: left;
-      font: inherit; font-size: 0.85rem; font-weight: 600;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
-    }
-    .mini-btn {
-      border: none; background: transparent; color: var(--muted); font-size: 0.82rem;
-      padding: 3px 6px; border-radius: 7px; cursor: pointer;
-    }
-    .mini-btn:hover { color: var(--text); background: rgba(255,255,255,0.08); }
-    .mini-btn.del:hover { color: #ff6b6b; background: rgba(255, 107, 107, 0.15); }
-
-    .side-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); }
-
-    .workspace { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; }
-
-    header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--surface-strong); flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 42px; height: 42px; border-radius: 14px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2), var(--accent-3));
-      background-size: 220% 220%; animation: huePulse 7s ease infinite;
-      display: grid; place-items: center; font-weight: 800; color: #fff;
-    }
-    @keyframes huePulse { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-    .title-wrap h1 { font-size: 1.15rem; font-weight: 800; }
-    .subtitle { font-size: 0.76rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: ping 2s infinite; }
-    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.65); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
-
-    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    select, button { font: inherit; color: var(--text); }
-    select, .ghost-btn {
-      border: 1px solid var(--border); background: var(--ai-bubble);
-      border-radius: 12px; padding: 7px 11px; cursor: pointer; font-size: 0.85rem;
-    }
-    select:hover, .ghost-btn:hover { border-color: rgba(124, 92, 255, 0.6); }
-
-    main {
-      min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-      padding: 22px; display: flex; flex-direction: column; gap: 14px;
-      scroll-behavior: smooth; min-width: 0;
-    }
-
-    .msg {
-      max-width: min(84%, 780px); min-width: 0;
-      padding: 14px 18px; border-radius: 22px; line-height: 1.58;
-      border: 1px solid var(--border); animation: msgIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-      overflow-wrap: anywhere;
-    }
-    @keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    .msg.user { align-self: flex-end; background: var(--user-bubble); color: #fff; border: none; border-bottom-right-radius: 6px; }
-    .msg.assistant { align-self: flex-start; background: var(--ai-bubble); border-bottom-left-radius: 6px; }
-    .msg.error { align-self: center; background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.45); color: #ff9c9c; }
-
-    .meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.72rem; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
-    .msg.user .meta { color: rgba(255,255,255,0.85); }
-    .msg-actions { display: flex; gap: 6px; }
-    .msg-btn { background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 2px 7px; font-size: 0.7rem; cursor: pointer; }
-
-    .attachments-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-    .att-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px;
-      background: rgba(124, 92, 255, 0.16); border: 1px solid var(--border); font-size: 0.78rem;
-    }
-    .att-chip img { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; }
-    .att-remove { background: none; border: none; color: #ff8b8b; cursor: pointer; font-weight: 700; }
-
-    .body-text { white-space: pre-wrap; word-break: break-word; min-width: 0; }
-
-    .typing-dots { display: inline-flex; gap: 5px; padding: 4px 2px; }
-    .typing-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); animation: wave 1.15s infinite ease-in-out; }
-    .typing-dots span:nth-child(2) { animation-delay: 0.16s; background: var(--accent); }
-    .typing-dots span:nth-child(3) { animation-delay: 0.32s; background: var(--accent-3); }
-    @keyframes wave { 0%,80%,100% { transform: translateY(0); opacity: 0.45; } 40% { transform: translateY(-7px); opacity: 1; } }
-
-    /* ==== KORJATTU KOODIBOKSI ==== */
-    .code-card {
-      margin-top: 12px;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: var(--code-bg);
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-    }
-    .code-header {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 12px; background: rgba(255,255,255,0.06); font-size: 0.76rem; color: #cbd5f5;
-      flex-shrink: 0;
-    }
-    .code-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .dl-btn { padding: 5px 11px; font-size: 0.74rem; font-weight: 700; border: none; border-radius: 8px; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); cursor: pointer; }
-    .copy-btn { padding: 5px 10px; font-size: 0.74rem; border-radius: 8px; color: #e2e8f0; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); cursor: pointer; }
-    .code-card pre {
-      margin: 0;
-      padding: 12px 14px;
-      overflow-x: auto;
-      overflow-y: auto;
-      max-height: 70vh;
-      max-width: 100%;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.82rem;
-      line-height: 1.5;
-      color: #e2e8ff;
-      white-space: pre;
-      tab-size: 2;
-      min-width: 0;
-      box-sizing: border-box;
-    }
-    .code-card pre code {
-      display: block;
-      min-width: max-content;
-    }
-
-    footer { padding: 12px 20px 18px; border-top: 1px solid var(--border); background: var(--surface-strong); }
-    .composer { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: end; }
-    .attach-btn { height: 52px; width: 52px; border-radius: 16px; border: 1px solid var(--border); background: var(--ai-bubble); font-size: 1.2rem; cursor: pointer; }
-    textarea {
-      width: 100%; min-height: 52px; max-height: 170px; resize: none; border-radius: 16px;
-      border: 1px solid var(--border); background: var(--ai-bubble); color: var(--text);
-      font: inherit; padding: 14px 16px; outline: none;
-    }
-    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,92,255,0.24); }
-    .send-btn { height: 52px; padding: 0 24px; border: none; border-radius: 16px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 700; cursor: pointer; }
-    .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(4,7,18,0.65); backdrop-filter: blur(8px); display: none; place-items: center; z-index: 60; padding: 16px; }
-    .modal-backdrop.open { display: grid; }
-    .modal { width: min(580px, 100%); max-height: 88dvh; overflow-y: auto; background: var(--surface-strong); border: 1px solid var(--border); border-radius: 22px; padding: 22px; display: grid; gap: 14px; box-shadow: var(--shadow); }
-    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .modal label { display: grid; gap: 6px; font-size: 0.84rem; font-weight: 600; }
-    .modal input, .modal select, .modal textarea { border-radius: 12px; border: 1px solid var(--border); background: var(--ai-bubble); color: var(--text); padding: 10px 12px; font: inherit; }
-    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-    .modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .modal-actions-right { display: flex; gap: 8px; }
-    .danger-btn { border: 1px solid rgba(255,107,107,0.45); background: rgba(239,68,68,0.14); color: #ff9c9c; border-radius: 12px; padding: 8px 12px; cursor: pointer; font-size: 0.84rem; }
-
-    .app.locked { display: none; }
-    .auth-backdrop { position: fixed; inset: 0; z-index: 100; display: none; place-items: center; padding: 16px; background: linear-gradient(160deg, var(--bg-1), var(--bg-2)); overflow-y: auto; }
-    .auth-backdrop.open { display: grid; }
-    .auth-card { width: min(420px, 100%); background: var(--surface-strong); border: 1px solid var(--border); border-radius: 24px; padding: 26px; display: grid; gap: 14px; box-shadow: var(--shadow); }
-    .auth-head { display: flex; align-items: center; gap: 12px; }
-    .auth-head h2 { font-size: 1.25rem; }
-    .auth-sub { color: var(--muted); font-size: 0.86rem; margin-top: -4px; }
-    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--ai-bubble); border-radius: 14px; padding: 4px; }
-    .auth-tab { border: none; background: none; border-radius: 10px; padding: 8px 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--muted); }
-    .auth-tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
-    .auth-form { display: none; gap: 12px; }
-    .auth-form.active { display: grid; }
-    .auth-form label { display: grid; gap: 6px; font-size: 0.84rem; font-weight: 600; }
-    .auth-form input { border-radius: 12px; border: 1px solid var(--border); background: var(--ai-bubble); color: var(--text); padding: 11px 12px; font: inherit; }
-    .auth-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,92,255,0.24); }
-    .auth-form .send-btn { height: 46px; }
-    .auth-msg { min-height: 1.2em; font-size: 0.82rem; line-height: 1.4; }
-    .auth-msg.err { color: #ff8b8b; }
-    .auth-msg.ok { color: #4ade80; }
-    .auth-msg.warn { color: #fbbf24; }
-    .auth-link { background: none; border: none; color: var(--accent-2); cursor: pointer; font-size: 0.8rem; text-align: left; padding: 0; }
-    .user-chip { font-size: 0.78rem; color: var(--muted); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    @media (max-width: 860px) { .app { grid-template-columns: 1fr; height: 94dvh; } aside { display: none; } .settings-grid { grid-template-columns: 1fr; } }
-
-    /* ===== Uusi ulkoasu ===== */
-    :root {
       --bg-1: #0a0c14; --bg-2: #10131f; --accent: #8b7bff; --accent-2: #4fd8c4; --accent-3: #ff8fb1;
-      --surface: rgba(17, 20, 32, 0.82); --surface-strong: rgba(20, 24, 38, 0.96); --sidebar: rgba(13, 16, 26, 0.9);
-      --border: rgba(255,255,255,0.08); --muted: #8e98b8; --ai-bubble: rgba(255,255,255,0.045);
-      --user-bubble: linear-gradient(135deg, #7b69f5, #5b8df0);
+      --surface: rgba(17, 20, 32, 0.82); --surface-strong: rgba(20, 24, 38, 0.96); --sidebar: rgba(13, 16, 26, 0.92);
+      --border: rgba(255,255,255,0.12); --text: #f4f7ff; --muted: #a3acc8; --ai-bubble: rgba(255,255,255,0.045);
+      --user-bubble: linear-gradient(135deg, var(--accent), #5b8df0);
       --font-d: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
-      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+      --app-font-size: 16px;
     }
     [data-theme="light"] {
       --bg-1: #f4f2ee; --bg-2: #e9e7f3; --accent: #6a58e6; --accent-2: #14a594; --accent-3: #e0577f;
-      --surface: rgba(255,255,255,0.85); --surface-strong: #fff; --sidebar: rgba(247,245,251,0.95);
-      --border: rgba(30,28,60,0.1); --muted: #5d6385; --ai-bubble: rgba(40,36,90,0.045);
-      --user-bubble: linear-gradient(135deg, #6a58e6, #4b7be0);
+      --surface: rgba(255,255,255,0.85); --surface-strong: #fff; --sidebar: rgba(247,245,251,0.96);
+      --border: rgba(30,28,60,0.16); --text: #0f172a; --muted: #4d5478; --ai-bubble: rgba(40,36,90,0.045);
+      --user-bubble: linear-gradient(135deg, var(--accent), #4b7be0);
+      --shadow: 0 24px 60px rgba(24, 39, 92, 0.16);
     }
-    body { font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif; background:
-      radial-gradient(ellipse at 10% 0%, rgba(139,123,255,0.16), transparent 45%),
-      radial-gradient(ellipse at 100% 100%, rgba(79,216,196,0.10), transparent 45%),
-      linear-gradient(160deg, var(--bg-1), var(--bg-2)); }
-    .orb { opacity: 0.16; filter: blur(110px); }
-    .orb.c { display: none; }
-    .app { border-radius: 24px; backdrop-filter: blur(20px); }
-    aside { padding: 18px 14px; }
-    .new-chat-btn { border-radius: 12px; background: var(--accent); box-shadow: 0 6px 18px rgba(139,123,255,0.28); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
-    .new-chat-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(139,123,255,0.38); }
-    .thread-item { border-radius: 10px; transition: background .15s; }
-    .thread-item.active { background: rgba(139,123,255,0.14); border-color: transparent; box-shadow: inset 3px 0 0 var(--accent); }
-    .logo { font-family: var(--font-d); font-weight: 800; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); animation: none; box-shadow: 0 6px 18px rgba(139,123,255,0.3); }
-    .title-wrap h1, .auth-head h2 { font-family: var(--font-d); font-weight: 800; letter-spacing: -0.02em; }
-    header { background: transparent; padding: 14px 24px; }
-    select, .ghost-btn { border-radius: 10px; transition: border-color .15s, background .15s; }
-    .ghost-btn:hover, select:hover { background: rgba(139,123,255,0.1); }
-    main { padding: 28px clamp(16px, 5vw, 56px); gap: 18px; }
-    .msg { border-radius: 18px; padding: 14px 18px; }
-    .msg.user { border-bottom-right-radius: 5px; box-shadow: 0 8px 22px rgba(91,141,240,0.22); }
-    .msg.assistant { background: transparent; border: none; border-left: 2px solid var(--accent); border-radius: 0 14px 14px 0; padding: 4px 4px 4px 18px; max-width: min(92%, 820px); }
-    .msg.assistant .meta { color: var(--accent); }
-    .code-card { border-radius: 12px; border-color: var(--border); }
-    footer { background: transparent; border-top: none; padding: 8px clamp(14px, 4vw, 48px) 20px; }
-    .composer { background: var(--surface-strong); border: 1px solid var(--border); border-radius: 22px; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); transition: border-color .2s, box-shadow .2s; }
-    .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(139,123,255,0.16), 0 10px 30px rgba(0,0,0,0.18); }
-    .composer textarea { border: none; background: transparent; box-shadow: none; padding: 14px 8px; }
-    .attach-btn { border: none; border-radius: 14px; color: var(--muted); transition: background .15s, color .15s; }
-    .attach-btn:hover { background: var(--ai-bubble); color: var(--text); }
-    .send-btn { border-radius: 14px; background: var(--accent); transition: transform .2s var(--ease), filter .2s; }
-    .send-btn:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .modal { border-radius: 20px; }
-    /* Kirjautumisnäkymä */
-    .auth-backdrop { background:
-      radial-gradient(ellipse at 20% 10%, rgba(139,123,255,0.22), transparent 50%),
-      radial-gradient(ellipse at 90% 90%, rgba(79,216,196,0.14), transparent 50%),
-      linear-gradient(160deg, var(--bg-1), var(--bg-2)); }
-    .auth-card { width: min(440px, 100%); padding: 34px 30px 26px; border-radius: 26px; gap: 16px; position: relative;
-      box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 0 1px var(--border); }
-    .auth-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; border-radius: 26px 26px 0 0;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3)); }
-    .auth-head { flex-direction: column; align-items: flex-start; gap: 14px; }
-    .auth-head .logo { width: 48px; height: 48px; font-size: 1.4rem; }
-    .auth-head h2 { font-size: 2rem; }
-    .auth-sub { font-size: 0.95rem; margin-top: -8px; }
-    .auth-tabs { grid-template-columns: repeat(2, 1fr); border-radius: 12px; }
-    .auth-tab { border-radius: 9px; padding: 9px 6px; font-size: 0.86rem; transition: background .2s, color .2s; }
-    .auth-tab.active { background: var(--accent); }
-    .auth-form input { border-radius: 11px; padding: 12px 13px; transition: border-color .15s, box-shadow .15s; }
-    .auth-form .send-btn { height: 48px; margin-top: 4px; }
-    .auth-tools { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
-    .auth-link:hover { text-decoration: underline; }
-    .auth-note { font-size: 0.74rem; color: var(--muted); line-height: 1.45; }
-    :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif; font-size: var(--app-font-size); color: var(--text);
+      min-height: 100dvh; display: grid; place-items: center; padding: 16px; overflow-x: hidden; overflow-y: auto;
+      background:
+        radial-gradient(ellipse at 10% 0%, rgba(139,123,255,0.16), transparent 45%),
+        radial-gradient(ellipse at 100% 100%, rgba(79,216,196,0.10), transparent 45%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .app {
+      position: relative; width: min(1240px, 100%); height: min(92dvh, 920px); min-height: 0;
+      display: grid; grid-template-columns: 276px 1fr;
+      background: var(--surface); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow); overflow: hidden;
+    }
+    .app.locked { display: none; }
+    aside { background: var(--sidebar); border-right: 1px solid var(--border); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; padding: 18px 14px; gap: 14px; }
+    .new-chat-btn { width: 100%; padding: 13px 14px; border: none; border-radius: 12px; color: #fff; font-weight: 700; font-size: 0.95rem; background: var(--accent); cursor: pointer; }
+    .threads { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .thread-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+    .thread-item.active { background: rgba(139,123,255,0.14); box-shadow: inset 3px 0 0 var(--accent); }
+    .thread-title { flex: 1; background: none; border: none; color: var(--text); text-align: left; font: inherit; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .del-thread-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 6px; font-size: 0.85rem; }
+    .del-thread-btn:hover { color: #ff8b8b; background: rgba(239,68,68,0.12); }
+    .side-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--muted); }
+    .workspace { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; font-family: var(--font-d); font-weight: 800; color: #fff; }
+    .title-wrap h1, .auth-head h2, .modal h3 { font-family: var(--font-d); font-weight: 800; }
+    .subtitle { font-size: 0.82rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, .ghost-btn { border: 1px solid var(--border); background: var(--ai-bubble); color: var(--text); border-radius: 10px; padding: 8px 12px; cursor: pointer; font: inherit; font-size: 0.86rem; }
+    .ghost-btn:hover { border-color: var(--accent); }
+    .mobile-only-btn { display: none; }
+    .user-chip { font-size: 0.82rem; padding: 6px 10px; border-radius: 999px; background: var(--ai-bubble); }
+    main { min-height: 0; overflow-y: auto; padding: 28px clamp(16px, 5vw, 56px); display: flex; flex-direction: column; gap: 18px; }
+    .msg { max-width: min(84%, 780px); padding: 14px 18px; border-radius: 18px; line-height: 1.65; overflow-wrap: anywhere; }
+    .msg.user { align-self: flex-end; background: var(--user-bubble); color: #fff; }
+    .msg.assistant { align-self: flex-start; border-left: 2px solid var(--accent); padding-left: 18px; }
+    .msg.error { align-self: center; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #ff9c9c; }
+    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
+    .body-text { white-space: pre-wrap; }
+    footer { padding: 8px clamp(14px, 4vw, 48px) 20px; }
+    .composer { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; background: var(--surface-strong); border: 1px solid var(--border); border-radius: 22px; padding: 8px; }
+    textarea { width: 100%; min-height: 52px; max-height: 170px; resize: none; border: none; background: transparent; color: var(--text); font: inherit; padding: 14px 8px; outline: none; }
+    .send-btn { height: 52px; padding: 0 26px; border: none; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+    .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* ===== Selkeämpi käyttöliittymä ===== */
-    :root { --muted: #a3acc8; --border: rgba(255,255,255,0.12); }
-    [data-theme="light"] { --muted: #4d5478; --border: rgba(30,28,60,0.16); }
-    body { font-size: 16px; }
-    #newChatMobileBtn { display: none; }
-    aside { gap: 14px; }
-    .new-chat-btn { padding: 13px 14px; font-size: 0.95rem; }
-    .thread-item { padding: 11px 12px; }
-    .thread-title { font-size: 0.92rem; font-weight: 500; color: var(--text); }
-    .thread-item.active .thread-title { font-weight: 700; }
-    .mini-btn { font-size: 0.95rem; padding: 5px 8px; opacity: 0.7; }
-    .thread-item:hover .mini-btn, .thread-item.active .mini-btn { opacity: 1; }
-    .side-foot { font-size: 0.82rem; padding-top: 12px; }
-    header { border-bottom: 1px solid var(--border); gap: 14px; }
-    .title-wrap h1 { font-size: 1.25rem; }
-    .subtitle { font-size: 0.82rem; }
-    .controls { gap: 10px; }
-    select, .ghost-btn { font-size: 0.9rem; padding: 9px 14px; font-weight: 500; }
-    .user-chip { font-size: 0.85rem; padding: 6px 10px; border-radius: 999px; background: var(--ai-bubble); color: var(--text); }
-    #logoutBtn { color: var(--muted); }
-    #logoutBtn:hover { color: #ff8b8b; border-color: rgba(255,107,107,0.5); background: rgba(255,107,107,0.1); }
-    .msg { font-size: 1rem; line-height: 1.65; }
-    .meta { font-size: 0.8rem; margin-bottom: 8px; }
-    .msg-btn { font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; }
-    .msg-btn:hover { background: rgba(139,123,255,0.18); }
-    .code-card { margin-top: 14px; }
-    .code-header { padding: 11px 14px; font-size: 0.85rem; flex-wrap: wrap; }
-    .copy-btn, .dl-btn { font-size: 0.82rem; padding: 7px 13px; border-radius: 9px; }
-    .dl-btn { background: var(--accent); }
-    .copy-btn:hover { background: rgba(255,255,255,0.16); }
-    .composer textarea { font-size: 1rem; }
-    .attach-btn { font-size: 1.5rem; }
-    .send-btn { padding: 0 26px; font-size: 0.98rem; }
-    .modal { gap: 16px; padding: 26px; }
-    .modal h3 { font-family: var(--font-d); font-size: 1.3rem; }
-    .modal label { font-size: 0.9rem; }
-    .modal input, .modal select, .modal textarea { padding: 11px 13px; font-size: 0.95rem; }
-    .auth-form label { font-size: 0.9rem; }
-    .auth-msg { font-size: 0.9rem; }
-    .auth-link { font-size: 0.88rem; }
+    .auth-backdrop { position: fixed; inset: 0; z-index: 100; display: none; place-items: center; padding: 16px; background: linear-gradient(160deg, var(--bg-1), var(--bg-2)); overflow-y: auto; }
+    .auth-backdrop.open { display: grid; }
+    .auth-card { width: min(460px, 100%); background: var(--surface-strong); border: 1px solid var(--border); border-radius: 26px; padding: 30px; display: grid; gap: 16px; box-shadow: var(--shadow); }
+    .auth-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: var(--ai-bubble); border-radius: 12px; padding: 4px; }
+    .auth-tab { border: none; background: none; color: var(--muted); border-radius: 9px; padding: 9px 6px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .auth-tab.active { background: var(--accent); color: #fff; }
+    .auth-form { display: none; gap: 12px; }
+    .auth-form.active { display: grid; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: grid; gap: 6px; font-size: 0.88rem; font-weight: 600; }
+    input[type="email"], input[type="password"], input[type="text"], input[type="number"], .auth-form select, .modal select, .modal textarea {
+      width: 100%; border-radius: 11px; border: 1px solid var(--border); background: var(--ai-bubble); color: var(--text); padding: 11px 13px; font: inherit;
+    }
+    input[type="color"] { width: 100%; height: 42px; border-radius: 11px; border: 1px solid var(--border); background: var(--ai-bubble); padding: 4px; cursor: pointer; }
+
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 46px; }
+    .pw-toggle {
+      position: absolute; right: 6px; width: 34px; height: 34px; display: grid; place-items: center;
+      border: none; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .pw-toggle:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+    .pw-toggle svg { width: 20px; height: 20px; display: block; }
+
+    .auth-msg { min-height: 1.2em; font-size: 0.88rem; font-weight: 600; }
+    .auth-msg.err { color: #ff8b8b; }
+    .auth-msg.ok { color: #4ade80; }
+    .auth-msg.warn { color: #fbbf24; }
+    .auth-link { background: none; border: none; color: var(--accent-2); cursor: pointer; font-size: 0.88rem; text-align: left; padding: 0; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(4,7,18,0.65); backdrop-filter: blur(8px); display: none; place-items: center; z-index: 60; padding: 16px; }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(600px, 100%); max-height: 88dvh; overflow-y: auto; background: var(--surface-strong); border: 1px solid var(--border); border-radius: 20px; padding: 26px; display: grid; gap: 16px; box-shadow: var(--shadow); }
+    .box-section { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--ai-bubble); }
+    .box-title { font-size: 0.94rem; font-weight: 700; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
     @media (max-width: 860px) {
-      #newChatMobileBtn { display: inline-block; }
-      header { padding: 12px 14px; }
-      .controls { width: 100%; }
+      .app { grid-template-columns: 1fr; height: 94dvh; }
+      aside {
+        display: none; position: fixed; inset: 12px; z-index: 50; border-radius: 20px;
+        border: 1px solid var(--border); box-shadow: var(--shadow);
+      }
+      aside.open { display: grid; }
+      .mobile-only-btn { display: inline-flex; }
       .user-chip { display: none; }
-      .msg, .msg.assistant { max-width: 100%; }
+      .form-row { grid-template-columns: 1fr; }
     }
-  
-    /* ===== Latauskortti ===== */
-    .dl-card { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--ai-bubble); }
-    .dl-label { font-size: 0.8rem; font-weight: 700; }
-    .dl-name { flex: 1 1 120px; min-width: 0; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-strong); color: var(--text); font: inherit; font-size: 0.85rem; }
-    .dl-name:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,92,255,0.24); }
-    .dl-ext { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
-    .dl-card .dl-btn { padding: 8px 16px; font-size: 0.82rem; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
-
-    /* ===== Moodit ===== */
-    .mode-section { display: grid; gap: 8px; }
-    .mode-title { font-size: 0.84rem; font-weight: 700; }
-    .mode-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-    .mode-btn {
-      display: grid; justify-items: center; gap: 4px; padding: 10px 4px; cursor: pointer;
-      border: 1px solid var(--border); border-radius: 14px; background: var(--ai-bubble);
-      color: var(--text); font: inherit; font-size: 0.78rem; font-weight: 700;
-    }
-    .mode-btn .mode-ico { font-size: 1.25rem; line-height: 1; }
-    .mode-btn:hover { border-color: var(--accent); }
-    .mode-btn.active { border-color: var(--accent); background: rgba(124, 92, 255, 0.18); box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.3); }
-    .mode-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
-    .custom-mode-box { display: none; }
-    .custom-mode-box.show { display: grid; }
-    .modal input:disabled { opacity: 0.55; cursor: not-allowed; }
-    @media (max-width: 520px) { .mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-</style>
+  </style>
 </head>
 <body>
-  <div class="orb a"></div>
-  <div class="orb b"></div>
-  <div class="orb c"></div>
+  <div class="auth-backdrop open" id="authBackdrop">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="logo">j</div>
+        <div class="title-wrap auth-head">
+          <h2>jokuAI</h2>
+          <p class="subtitle" id="authSubtitle">Kirjaudu sisään jatkaaksesi keskusteluja.</p>
+        </div>
+      </div>
 
-  <div class="drop-overlay" id="dropOverlay">
-    <div class="drop-card">Pudota tiedostot tähän liitettäväksi keskusteluun</div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login" type="button" id="tabLogin">Kirjaudu</button>
+        <button class="auth-tab" data-tab="signup" type="button" id="tabSignup">Luo tili</button>
+      </div>
+
+      <form class="auth-form active" id="loginForm">
+        <label>
+          <span id="lblLoginEmail">Sähköposti</span>
+          <input type="email" id="loginEmail" required autocomplete="email" placeholder="nimi@esimerkki.fi" />
+        </label>
+        <label>
+          <span id="lblLoginPw">Salasana</span>
+          <span class="pw-wrap">
+            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+            <button class="pw-toggle" type="button" data-target="loginPassword" aria-label="Näytä salasana"></button>
+          </span>
+        </label>
+        <button class="send-btn" type="submit" id="btnLoginSubmit">Kirjaudu sisään</button>
+        <button class="auth-link" type="button" id="resetPassBtn">Unohditko salasanan? (jokuAI-palautus)</button>
+      </form>
+
+      <form class="auth-form" id="signupForm">
+        <label>
+          <span id="lblSignupEmail">Sähköposti</span>
+          <input type="email" id="signupEmail" required autocomplete="email" placeholder="nimi@esimerkki.fi" />
+        </label>
+        <div class="form-row">
+          <label>
+            <span id="lblSignupAge">Ikä (väh. 10 v)</span>
+            <input type="number" id="signupAge" required min="1" max="120" placeholder="18" />
+          </label>
+          <label>
+            <span id="lblSignupCountry">Asuinmaa</span>
+            <select id="signupCountry" required>
+              <option value="Suomi">Suomi</option>
+              <option value="Ruotsi">Ruotsi</option>
+              <option value="Norja">Norja</option>
+              <option value="Viro">Viro</option>
+              <option value="Saksa">Saksa</option>
+              <option value="Muu">Muu</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span id="lblSignupGender">Sukupuoli</span>
+          <select id="signupGender" required>
+            <option value="mies">Mies</option>
+            <option value="nainen">Nainen</option>
+            <option value="oma">Oma</option>
+            <option value="en_halua_kertoa">En halua kertoa</option>
+          </select>
+        </label>
+        <label>
+          <span id="lblSignupPw">Salasana (väh. 6 merkkiä)</span>
+          <span class="pw-wrap">
+            <input type="password" id="signupPassword" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            <button class="pw-toggle" type="button" data-target="signupPassword" aria-label="Näytä salasana"></button>
+          </span>
+        </label>
+        <label>
+          <span id="lblSignupPwConfirm">Vahvista salasana</span>
+          <span class="pw-wrap">
+            <input type="password" id="signupPasswordConfirm" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            <button class="pw-toggle" type="button" data-target="signupPasswordConfirm" aria-label="Näytä salasana"></button>
+          </span>
+        </label>
+        <button class="send-btn" type="submit" id="btnSignupSubmit">Luo tili</button>
+      </form>
+
+      <div class="auth-msg" id="authMsg"></div>
+    </div>
   </div>
 
-  <div class="app">
-    <aside>
+  <div class="app locked" id="appRoot">
+    <aside id="sidebar">
       <button class="new-chat-btn" id="newChatBtn" type="button">+ Uusi keskustelu</button>
       <div class="threads" id="threads"></div>
       <div class="side-foot">
         <span id="threadCount">0 keskustelua</span>
-        <button class="mini-btn" id="exportBtn" type="button">Vie JSON</button>
+        <button class="ghost-btn mobile-only-btn" id="closeSidebarBtn" type="button">Piilota</button>
       </div>
     </aside>
 
     <div class="workspace">
       <header>
         <div class="brand">
+          <button class="ghost-btn mobile-only-btn" id="openSidebarBtn" type="button">Keskustelut</button>
           <div class="logo">j</div>
           <div class="title-wrap">
             <h1>jokuAI</h1>
             <div class="subtitle"><span class="pulse-dot"></span><span id="status">Valmis</span></div>
           </div>
         </div>
-
         <div class="controls">
+          <span class="user-chip" id="userChip"></span>
           <select id="langSelect" aria-label="Language">
-            <option value="fi">FI</option>
-            <option value="en">EN</option>
-            <option value="sv">SV</option>
+            <option value="fi">FI (Suomi)</option>
+            <option value="sv">SV (Svenska)</option>
+            <option value="en">EN (English)</option>
+            <option value="de">DE (Deutsch)</option>
+            <option value="et">ET (Eesti)</option>
           </select>
           <select id="themeSelect" aria-label="Theme">
             <option value="system">Auto</option>
             <option value="dark">Tumma</option>
             <option value="light">Vaalea</option>
           </select>
+          <button class="ghost-btn" id="resetEmailTopBtn" type="button">Resetoi sähköposti</button>
           <button class="ghost-btn" id="settingsBtn" type="button">Asetukset</button>
-          <button class="ghost-btn" id="newChatMobileBtn" type="button">+ Uusi</button>
+          <button class="ghost-btn" id="logoutBtn" type="button">Kirjaudu ulos</button>
         </div>
       </header>
 
       <main id="chat"></main>
 
       <footer>
-        <div class="attachments-preview" id="attachmentsPreview"></div>
         <form class="composer" id="form">
-          <input type="file" id="fileInput" multiple hidden />
-          <button class="attach-btn" id="attachBtn" type="button" title="Liitä tiedostoja" aria-label="Liitä tiedostoja">+</button>
-          <textarea id="prompt" placeholder="Kirjoita viesti tai pudota tiedostoja..."></textarea>
+          <textarea id="prompt" placeholder="Kirjoita viesti..."></textarea>
           <button class="send-btn" id="sendBtn" type="submit">Lähetä</button>
         </form>
       </footer>
@@ -488,171 +261,168 @@
 
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
-      <h3>jokuAI-asetukset</h3>
-      <div class="mode-section">
-        <div class="mode-title">Moodi</div>
-        <div class="mode-grid" id="modeGrid" role="radiogroup" aria-label="Moodi"></div>
-        <div class="mode-desc" id="modeDesc"></div>
-        <label class="custom-mode-box" id="customModeBox">
-          Oma ohje: miten haluat tekoälyn käyttäytyvän?
-          <textarea id="customInput" rows="5" placeholder="Esim. Vastaa aina lyhyesti ja huumorilla, puhu kuin merirosvo ja kysy tarkentava kysymys ennen kuin vastaat."></textarea>
-        </label>
-      </div>
-      <div class="settings-grid">
+      <h3 id="modalTitle">jokuAI-asetukset</h3>
+
+      <div class="box-section" id="customSection">
+        <div class="box-title" id="customBoxTitle">Kustomointi & ulkoasu</div>
+        <div class="form-row">
+          <label>
+            <span id="lblAccent">Korostusväri</span>
+            <input type="color" id="accentColorInput" value="#8b7bff" />
+          </label>
+          <label>
+            <span id="lblFontSize">Fonttikoko (px)</span>
+            <input type="number" id="fontSizeInput" min="13" max="22" step="1" value="16" />
+          </label>
+        </div>
         <label>
-          Luovuus / Temperature (0.0 - 2.0)
+          <span id="lblTemp">Luovuus / Temperature (0.0 – 2.0)</span>
           <input type="number" id="tempInput" min="0" max="2" step="0.1" value="0.8" />
         </label>
         <label>
-          Top-P (0.0 - 1.0)
-          <input type="number" id="topPInput" min="0" max="1" step="0.05" value="0.95" />
+          <span id="lblSysPrompt">Tekoälyn ohje (System Prompt)</span>
+          <textarea id="sysPromptInput" rows="3" style="border:1px solid var(--border);background:var(--surface-strong);padding:10px;border-radius:11px;"></textarea>
         </label>
-        <label>
-          Top-K (1 - 100)
-          <input type="number" id="topKInput" min="1" max="100" step="1" value="40" />
-        </label>
-        <label>
-          Max Output Tokens
-          <input type="number" id="maxTokensInput" min="64" max="65536" step="64" value="2048" />
-        </label>
-        <label class="check-row" style="align-self:end;padding-bottom:8px;">
-          <input type="checkbox" id="autoScrollCheck" checked />
-          Automaattinen vieritys
-        </label>
+        <button class="send-btn" style="height:44px;" type="button" id="saveCustomBtn">Tallenna kustomointi</button>
       </div>
+
+      <form class="box-section" id="changeEmailForm">
+        <div class="box-title" id="emailBoxTitle">Resetoi sähköposti (lähetetään vahvistussähköposti)</div>
+        <label>
+          <span id="lblNewEmail">Uusi sähköpostiosoite</span>
+          <input type="email" id="newEmailInput" required autocomplete="email" placeholder="uusi@esimerkki.fi" />
+        </label>
+        <label>
+          <span id="lblEmailCurrPw">Nykyinen salasana (tarvitaan vahvistukseen)</span>
+          <span class="pw-wrap">
+            <input type="password" id="emailCurrentPassword" autocomplete="current-password" placeholder="••••••••" />
+            <button class="pw-toggle" type="button" data-target="emailCurrentPassword" aria-label="Näytä salasana"></button>
+          </span>
+        </label>
+        <button class="send-btn" style="height:44px;" type="submit" id="btnSendEmailLink">Lähetä resetointisähköposti</button>
+        <div class="auth-msg" id="emailMsg"></div>
+      </form>
+
+      <form class="box-section" id="changePwForm">
+        <div class="box-title" id="pwBoxTitle">Vaihda salasana (jokuAI)</div>
+        <label>
+          <span id="lblCurrPw">Nykyinen salasana (tarvitaan vahvistukseen)</span>
+          <span class="pw-wrap">
+            <input type="password" id="currentPassword" autocomplete="current-password" placeholder="••••••••" />
+            <button class="pw-toggle" type="button" data-target="currentPassword" aria-label="Näytä salasana"></button>
+          </span>
+        </label>
+        <label>
+          <span id="lblNewPw">Uusi salasana (väh. 6 merkkiä)</span>
+          <span class="pw-wrap">
+            <input type="password" id="newPassword" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            <button class="pw-toggle" type="button" data-target="newPassword" aria-label="Näytä salasana"></button>
+          </span>
+        </label>
+        <label>
+          <span id="lblNewPwConfirm">Vahvista uusi salasana</span>
+          <span class="pw-wrap">
+            <input type="password" id="newPasswordConfirm" required minlength="6" autocomplete="new-password" placeholder="••••••••" />
+            <button class="pw-toggle" type="button" data-target="newPasswordConfirm" aria-label="Näytä salasana"></button>
+          </span>
+        </label>
+        <button class="send-btn" style="height:44px;" type="submit" id="btnUpdatePw">Päivitä salasana</button>
+        <div class="auth-msg" id="pwMsg"></div>
+      </form>
+
       <div class="modal-actions">
-        <div class="modal-actions-right">
-          <button class="ghost-btn" id="resetDefaultsBtn" type="button">Palauta oletukset</button>
-          <button class="danger-btn" id="wipeHistoryBtn" type="button">Tyhjennä kaikki</button>
-        </div>
-        <div class="modal-actions-right">
-          <button class="ghost-btn" id="closeModalBtn" type="button">Sulje</button>
-          <button class="send-btn" style="height:auto;padding:9px 18px;" id="saveSettingsBtn" type="button">Tallenna</button>
-        </div>
+        <button class="ghost-btn" id="closeModalBtn" type="button">Sulje</button>
       </div>
     </div>
   </div>
 
   <script>
-    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const LOCKED_API_KEY = Object.freeze("");
-    const MODEL_ID = "gemini-3.5-flash-lite";
     const STORAGE_KEY = "jokuAI_threads_v1";
-    const DOWNLOAD_BASENAME = "koodisi";
-    const DEFAULT_SYS = "Nimesi on JokuAI. Vastaat selkeästi ja ystävällisesti.";
-    const MODES = {
-      chat: {
-        label: "Chattaus", icon: "💬",
-        desc: "Rento keskustelu ja yleiset kysymykset.",
-        prompt: "",
-        temperature: 0.8, topP: 0.95, topK: 40, maxOutputTokens: 2048
-      },
-      coding: {
-        label: "Koodaus", icon: "💻",
-        desc: "Tarkka ja tekninen: toimivaa koodia, lyhyet selitykset, virheiden etsintää.",
-        prompt: "Toimi ohjelmointiavustajana. Kirjoita siistiä, toimivaa ja kommentoitua koodia ja laita koodi aina koodilohkoihin kielimerkinnällä. Selitä lyhyesti mitä koodi tekee ja miksi. Jos pyyntö on epäselvä, tee järkevä oletus ja kerro se. Jos käyttäjä pyytää HTML-sivua tai sovellusta, laita koko HTML-koodi yhteen ```html ... ``` koodilohkoon. Kun etsit virhettä, kerro ensin syy ja sitten korjaus. Mainitse huomaamasi bugit ja tietoturvaongelmat.",
-        temperature: 0.3, topP: 0.9, topK: 40, maxOutputTokens: 60000
-      },
-      story: {
-        label: "Tarinankerronta", icon: "📖",
-        desc: "Luova kirjoittaminen, elävä kerronta ja hahmot. Voi myös pelata tekstiseikkailua.",
-        prompt: "Toimi tarinankertojana. Kirjoita eläväistä, kuvailevaa ja johdonmukaista kerrontaa: aistihavaintoja, persoonallisia hahmoja ja jännitteen rakentamista. Pidä hahmojen luonne ja tarinan tapahtumat samoina koko keskustelun ajan. Jos käyttäjä haluaa pelata seikkailua, kuvaa tilanne ja anna lopuksi käyttäjälle valinnan paikka. Jatka tarinaa käyttäjän ideoiden mukaan äläkä selitä tarinaa ulkopuolelta ellei pyydetä.",
-        temperature: 1.2, topP: 0.98, topK: 64, maxOutputTokens: 4096
-      },
-      planning: {
-        label: "Suunnittelu", icon: "🗂️",
-        desc: "Jäsentelyä, vaiheistusta ja päätöksenteon tukea: listoja, aikatauluja ja vaihtoehtojen vertailua.",
-        prompt: "Toimi suunnitteluavustajana. Jäsennä vastaukset selkeästi: tavoite, vaiheet, aikataulu, riskit ja seuraava konkreettinen askel. Käytä otsikoita, numeroituja listoja ja tarvittaessa taulukoita. Vertaile vaihtoehtoja ja perustele suosituksesi. Kysy tarkentavia kysymyksiä, jos tavoite, resurssit tai aikataulu ovat epäselviä.",
-        temperature: 0.5, topP: 0.9, topK: 40, maxOutputTokens: 4096
-      },
-      custom: {
-        label: "Oma", icon: "✨",
-        desc: "Kirjoita itse ohje, jonka mukaan tekoäly käyttäytyy.",
-        prompt: "",
-        temperature: null, topP: null, topK: null, maxOutputTokens: null
-      }
-    };
+    const PREFS_KEY = "jokuAI_prefs_v1";
+    const DEFAULT_SYS = "Nimesi on jokuAI. Vastaat selkeästi ja ystävällisesti.";
 
-    const DEFAULT_CONFIG = Object.freeze({
-      mode: "chat",
-      customInstruction: "",
-      temperature: 0.8,
-      topP: 0.95,
-      topK: 40,
-      maxOutputTokens: 2048,
-      autoScroll: true,
-      systemInstruction: DEFAULT_SYS
-    });
+    const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const EYE_OFF_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
 
     const i18n = {
-      fi: { ready: "Valmis", thinking: "jokuAI kirjoittaa...", placeholder: "Kirjoita viesti tai pudota tiedostoja...", send: "Lähetä", you: "Sinä", ai: "jokuAI", dl: "Lataa koodisi.html", copy: "Kopioi", copied: "Kopioitu!", regen: "Luo uudelleen", newChatTitle: "Uusi keskustelu", welcome: "Hei! Olen jokuAI. Pudota kuvia, koodia tai tekstitiedostoja suoraan tähän ikkunaan!" },
-      en: { ready: "Ready", thinking: "jokuAI is typing...", placeholder: "Message or drop files...", send: "Send", you: "You", ai: "jokuAI", dl: "Download koodisi.html", copy: "Copy", copied: "Copied!", regen: "Regenerate", newChatTitle: "New chat", welcome: "Hey! I'm jokuAI. Drop images, code, or text files right into this window!" },
-      sv: { ready: "Redo", thinking: "jokuAI skriver...", placeholder: "Skriv eller släpp filer...", send: "Skicka", you: "Du", ai: "jokuAI", dl: "Ladda ner koodisi.html", copy: "Kopiera", copied: "Kopierat!", regen: "Generera om", newChatTitle: "Ny chatt", welcome: "Hej! Jag är jokuAI. Släpp filer direkt i fönstret!" }
+      fi: { ready: "Valmis", thinking: "jokuAI kirjoittaa...", placeholder: "Kirjoita viesti...", send: "Lähetä", newChat: "+ Uusi keskustelu", resetEmail: "Resetoi sähköposti", settings: "Asetukset", logout: "Kirjaudu ulos", close: "Sulje", welcome: "Hei! Olen jokuAI. Miten voin auttaa?", count: (n) => `${n} keskustelua` },
+      sv: { ready: "Redo", thinking: "jokuAI skriver...", placeholder: "Skriv ett meddelande...", send: "Skicka", newChat: "+ Ny chatt", resetEmail: "Återställ e-post", settings: "Inställningar", logout: "Logga ut", close: "Stäng", welcome: "Hej! Jag är jokuAI. Hur kan jag hjälpa dig?", count: (n) => `${n} chattar` },
+      en: { ready: "Ready", thinking: "jokuAI is typing...", placeholder: "Type a message...", send: "Send", newChat: "+ New chat", resetEmail: "Reset email", settings: "Settings", logout: "Log out", close: "Close", welcome: "Hey! I'm jokuAI. How can I help you?", count: (n) => `${n} chats` },
+      de: { ready: "Bereit", thinking: "jokuAI schreibt...", placeholder: "Nachricht schreiben...", send: "Senden", newChat: "+ Neuer Chat", resetEmail: "E-Mail zurücksetzen", settings: "Einstellungen", logout: "Abmelden", close: "Schließen", welcome: "Hallo! Ich bin jokuAI. Wie kann ich dir helfen?", count: (n) => `${n} Chats` },
+      et: { ready: "Valmis", thinking: "jokuAI kirjutab...", placeholder: "Kirjuta sõnum...", send: "Saada", newChat: "+ Uus vestlus", resetEmail: "Lähtesta e-post", settings: "Seaded", logout: "Logi välja", close: "Sulge", welcome: "Tere! Olen jokuAI. Kuidas saan aidata?", count: (n) => `${n} vestlust` }
     };
 
-    const threadsEl = document.getElementById("threads");
     const chatEl = document.getElementById("chat");
+    const threadsEl = document.getElementById("threads");
+    const sidebarEl = document.getElementById("sidebar");
     const formEl = document.getElementById("form");
     const promptEl = document.getElementById("prompt");
     const sendBtn = document.getElementById("sendBtn");
-    const fileInput = document.getElementById("fileInput");
-    const attachBtn = document.getElementById("attachBtn");
-    const attPreviewEl = document.getElementById("attachmentsPreview");
-    const dropOverlay = document.getElementById("dropOverlay");
-    const langSelect = document.getElementById("langSelect");
-    const themeSelect = document.getElementById("themeSelect");
     const statusEl = document.getElementById("status");
+    const themeSelect = document.getElementById("themeSelect");
+    const langSelect = document.getElementById("langSelect");
     const settingsModal = document.getElementById("settingsModal");
-    const tempInput = document.getElementById("tempInput");
-    const topPInput = document.getElementById("topPInput");
-    const topKInput = document.getElementById("topKInput");
-    const maxTokensInput = document.getElementById("maxTokensInput");
-    const autoScrollCheck = document.getElementById("autoScrollCheck");
 
-    let pendingAttachments = [];
     let state = null;
     let storageKey = null;
+    let prefs = loadPrefs();
+    let lastError = "";
 
-    function createThread(title = "Uusi keskustelu") {
-      return { id: "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), title, messages: [] };
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
+        if (p) return {
+          lang: p.lang || "fi",
+          theme: p.theme || "system",
+          accent: p.accent || "#8b7bff",
+          fontSize: p.fontSize || 16,
+          temp: p.temp ?? 0.8,
+          sysPrompt: p.sysPrompt || DEFAULT_SYS
+        };
+      } catch {}
+      return { lang: "fi", theme: "system", accent: "#8b7bff", fontSize: 16, temp: 0.8, sysPrompt: DEFAULT_SYS };
+    }
+    function savePrefs() { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+    function applyPrefs() {
+      document.documentElement.style.setProperty("--accent", prefs.accent);
+      document.documentElement.style.setProperty("--app-font-size", prefs.fontSize + "px");
+      langSelect.value = prefs.lang;
+      themeSelect.value = prefs.theme;
+      document.documentElement.lang = prefs.lang;
+      const t = i18n[prefs.lang] || i18n.fi;
+      statusEl.textContent = t.ready;
+      promptEl.placeholder = t.placeholder;
+      sendBtn.textContent = t.send;
+      document.getElementById("newChatBtn").textContent = t.newChat;
+      document.getElementById("resetEmailTopBtn").textContent = t.resetEmail;
+      document.getElementById("settingsBtn").textContent = t.settings;
+      document.getElementById("logoutBtn").textContent = t.logout;
+      document.getElementById("closeModalBtn").textContent = t.close;
     }
 
+    document.querySelectorAll(".pw-toggle").forEach((btn) => {
+      btn.innerHTML = EYE_OPEN_SVG;
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        btn.setAttribute("aria-label", show ? "Piilota salasana" : "Näytä salasana");
+      });
+    });
+
+    function createThread(title = "Uusi keskustelu") { return { id: "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), title, messages: [] }; }
     function loadState() {
       try {
         const parsed = JSON.parse(localStorage.getItem(storageKey) || "null");
-        if (parsed && Array.isArray(parsed.threads) && parsed.threads.length) {
-          return {
-            activeId: parsed.activeId || parsed.threads[0].id,
-            temperature: typeof parsed.temperature === "number" ? parsed.temperature : DEFAULT_CONFIG.temperature,
-            topP: typeof parsed.topP === "number" ? parsed.topP : DEFAULT_CONFIG.topP,
-            topK: typeof parsed.topK === "number" ? parsed.topK : DEFAULT_CONFIG.topK,
-            maxOutputTokens: typeof parsed.maxOutputTokens === "number" ? parsed.maxOutputTokens : DEFAULT_CONFIG.maxOutputTokens,
-            autoScroll: typeof parsed.autoScroll === "boolean" ? parsed.autoScroll : DEFAULT_CONFIG.autoScroll,
-            systemInstruction: parsed.systemInstruction || DEFAULT_SYS,
-            mode: MODES[parsed.mode] ? parsed.mode : DEFAULT_CONFIG.mode,
-            customInstruction: typeof parsed.customInstruction === "string" ? parsed.customInstruction : "",
-            threads: parsed.threads
-          };
-        }
+        if (parsed?.threads?.length) return parsed;
       } catch {}
-      const first = createThread("Uusi keskustelu");
-      return { activeId: first.id, ...DEFAULT_CONFIG, threads: [first] };
+      const first = createThread();
+      return { activeId: first.id, threads: [first] };
     }
-
-    function saveState() {
-      if (!storageKey || !state) return;
-      localStorage.setItem(storageKey, JSON.stringify(state));
-      mirrorStore();
-    }
-
-    function getActiveThread() {
-      return state.threads.find(t => t.id === state.activeId) || state.threads[0];
-    }
-
-    function scrollChatIfEnabled() {
-      if (state.autoScroll) chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
+    function saveState() { if (storageKey && state) localStorage.setItem(storageKey, JSON.stringify(state)); }
+    function getActiveThread() { return state.threads.find((t) => t.id === state.activeId) || state.threads[0]; }
     function applyTheme(mode) {
       const resolved = mode === "system"
         ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
@@ -660,549 +430,352 @@
       document.documentElement.setAttribute("data-theme", resolved);
     }
 
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function handleFiles(fileList) {
+    function renderAll() {
       if (!state) return;
-      for (const file of Array.from(fileList || [])) {
-        if (file.size > 12 * 1024 * 1024) continue;
-        const dataUrl = await readFileAsDataUrl(file);
-        const base64 = String(dataUrl).split(",")[1] || "";
-        const isText = file.type.startsWith("text/") || /\.(js|ts|html|css|json|md|py|txt|csv|xml)$/i.test(file.name);
-        let textContent = "";
-        if (isText) {
-          textContent = await file.text();
-        }
-        pendingAttachments.push({
-          name: file.name,
-          mimeType: file.type || "application/octet-stream",
-          isImage: file.type.startsWith("image/"),
-          dataUrl,
-          base64,
-          textContent
-        });
-      }
-      renderAttachmentsPreview();
-    }
-
-    function renderAttachmentsPreview() {
-      attPreviewEl.innerHTML = "";
-      pendingAttachments.forEach((att, idx) => {
-        const chip = document.createElement("div");
-        chip.className = "att-chip";
-        if (att.isImage) {
-          const img = document.createElement("img");
-          img.src = att.dataUrl;
-          chip.appendChild(img);
-        }
-        const span = document.createElement("span");
-        span.textContent = att.name;
-        const rm = document.createElement("button");
-        rm.type = "button";
-        rm.className = "att-remove";
-        rm.textContent = "×";
-        rm.addEventListener("click", () => {
-          pendingAttachments.splice(idx, 1);
-          renderAttachmentsPreview();
-        });
-        chip.append(span, rm);
-        attPreviewEl.appendChild(chip);
-      });
-    }
-
-    function downloadFile(filename, content, mime = "text/html;charset=utf-8") {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    }
-
-    function buildFormattedContent(container, text) {
-      const t = i18n[langSelect.value] || i18n.fi;
-      container.innerHTML = "";
-      const regex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
-      let lastIndex = 0;
-      let match;
-
-      while ((match = regex.exec(text)) !== null) {
-        if (match.index > lastIndex) {
-          const span = document.createElement("div");
-          span.className = "body-text";
-          span.textContent = text.slice(lastIndex, match.index);
-          container.appendChild(span);
-        }
-        const lang = (match[1] || "").toLowerCase();
-        const code = match[2];
-        const looksLikeHtml = lang === "html" || /<!doctype html>|<html[\s>]/i.test(code);
-
-        const EXT = { javascript: "js", js: "js", typescript: "ts", ts: "ts", python: "py", py: "py", css: "css", json: "json", java: "java", c: "c", cpp: "cpp", bash: "sh", sh: "sh", sql: "sql", md: "md", markdown: "md" };
-        const ext = looksLikeHtml ? "html" : (EXT[lang] || "txt");
-        const L = ({ fi: ["Tiedoston nimi", "Lataa"], en: ["File name", "Download"], sv: ["Filnamn", "Ladda ner"] })[langSelect.value] || ["Tiedoston nimi", "Lataa"];
-
-        const card = document.createElement("div");
-        card.className = "dl-card";
-        const label = document.createElement("span");
-        label.className = "dl-label";
-        label.textContent = "💾 " + L[0];
-        const nameInput = document.createElement("input");
-        nameInput.type = "text";
-        nameInput.className = "dl-name";
-        nameInput.value = DOWNLOAD_BASENAME;
-        nameInput.setAttribute("aria-label", L[0]);
-        nameInput.spellcheck = false;
-        const extLabel = document.createElement("span");
-        extLabel.className = "dl-ext";
-        extLabel.textContent = "." + ext;
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "dl-btn";
-        dlBtn.textContent = L[1];
-        const doDownload = () => {
-          let name = nameInput.value.trim().replace(/[\\/:*?"<>|]+/g, "_") || DOWNLOAD_BASENAME;
-          if (name.toLowerCase().endsWith("." + ext)) name = name.slice(0, -(ext.length + 1)) || DOWNLOAD_BASENAME;
-          downloadFile(name + "." + ext, code, looksLikeHtml ? "text/html;charset=utf-8" : "text/plain;charset=utf-8");
-        };
-        dlBtn.addEventListener("click", doDownload);
-        nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doDownload(); } });
-        card.append(label, nameInput, extLabel, dlBtn);
-        container.appendChild(card);
-        lastIndex = regex.lastIndex;
-      }
-
-      if (lastIndex < text.length) {
-        const span = document.createElement("div");
-        span.className = "body-text";
-        span.textContent = text.slice(lastIndex);
-        container.appendChild(span);
-      }
-    }
-
-    function addBubble(cls, label, msgObj, isLastAssistant = false) {
-      const t = i18n[langSelect.value] || i18n.fi;
-      const div = document.createElement("div");
-      div.className = `msg ${cls}`;
-
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      const lbl = document.createElement("span");
-      lbl.textContent = label;
-      const acts = document.createElement("div");
-      acts.className = "msg-actions";
-
-      if (msgObj && msgObj.text) {
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "msg-btn";
-        copyBtn.textContent = t.copy;
-        copyBtn.addEventListener("click", () => navigator.clipboard.writeText(msgObj.text));
-        acts.appendChild(copyBtn);
-      }
-      if (cls === "assistant" && isLastAssistant && msgObj && msgObj.text) {
-        const regenBtn = document.createElement("button");
-        regenBtn.type = "button";
-        regenBtn.className = "msg-btn";
-        regenBtn.textContent = t.regen;
-        regenBtn.addEventListener("click", regenerateLast);
-        acts.appendChild(regenBtn);
-      }
-      meta.append(lbl, acts);
-      div.appendChild(meta);
-
-      if (msgObj && Array.isArray(msgObj.attachments) && msgObj.attachments.length) {
-        const prev = document.createElement("div");
-        prev.className = "attachments-preview";
-        for (const a of msgObj.attachments) {
-          const chip = document.createElement("div");
-          chip.className = "att-chip";
-          if (a.isImage && a.dataUrl) {
-            const img = document.createElement("img");
-            img.src = a.dataUrl;
-            chip.appendChild(img);
-          }
-          const s = document.createElement("span");
-          s.textContent = a.name;
-          chip.appendChild(s);
-          prev.appendChild(chip);
-        }
-        div.appendChild(prev);
-      }
-
-      const body = document.createElement("div");
-      if (msgObj && msgObj.text) {
-        if (cls === "assistant") buildFormattedContent(body, msgObj.text);
-        else { body.className = "body-text"; body.textContent = msgObj.text; }
-      }
-      div.appendChild(body);
-      chatEl.appendChild(div);
-      scrollChatIfEnabled();
-      return body;
-    }
-
-    function renderThreads() {
+      const t = i18n[prefs.lang] || i18n.fi;
+      const th = getActiveThread();
       threadsEl.innerHTML = "";
-      document.getElementById("threadCount").textContent = `${state.threads.length} keskustelua`;
-      for (const th of state.threads) {
-        const item = document.createElement("div");
-        item.className = "thread-item" + (th.id === state.activeId ? " active" : "");
+      document.getElementById("threadCount").textContent = t.count(state.threads.length);
 
-        const titleBtn = document.createElement("button");
-        titleBtn.type = "button";
-        titleBtn.className = "thread-title";
-        titleBtn.textContent = th.title;
-        titleBtn.addEventListener("click", () => {
-          state.activeId = th.id;
+      for (const item of state.threads) {
+        const div = document.createElement("div");
+        div.className = "thread-item" + (item.id === th.id ? " active" : "");
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "thread-title";
+        btn.textContent = item.title;
+        btn.onclick = () => {
+          state.activeId = item.id;
+          lastError = "";
           saveState();
           renderAll();
-        });
-
-        const renameBtn = document.createElement("button");
-        renameBtn.type = "button";
-        renameBtn.className = "mini-btn";
-        renameBtn.textContent = "✎";
-        renameBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const next = prompt("Uusi nimi:", th.title);
-          if (next && next.trim()) {
-            th.title = next.trim();
-            saveState();
-            renderThreads();
-          }
-        });
+          sidebarEl.classList.remove("open");
+        };
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
-        delBtn.className = "mini-btn del";
+        delBtn.className = "del-thread-btn";
         delBtn.textContent = "×";
-        delBtn.addEventListener("click", (e) => {
+        delBtn.title = "Poista keskustelu";
+        delBtn.onclick = (e) => {
           e.stopPropagation();
-          state.threads = state.threads.filter(t => t.id !== th.id);
-          if (!state.threads.length) state.threads.push(createThread((i18n[langSelect.value] || i18n.fi).newChatTitle));
-          if (!state.threads.some(t => t.id === state.activeId)) state.activeId = state.threads[0].id;
+          state.threads = state.threads.filter((x) => x.id !== item.id);
+          if (!state.threads.length) {
+            const fresh = createThread();
+            state.threads.push(fresh);
+          }
+          if (!state.threads.some((x) => x.id === state.activeId)) {
+            state.activeId = state.threads[0].id;
+          }
+          lastError = "";
           saveState();
           renderAll();
-        });
+        };
 
-        item.append(titleBtn, renameBtn, delBtn);
-        threadsEl.appendChild(item);
+        div.appendChild(btn);
+        div.appendChild(delBtn);
+        threadsEl.appendChild(div);
       }
-    }
 
-    function renderChat() {
-      const t = i18n[langSelect.value] || i18n.fi;
-      const th = getActiveThread();
       chatEl.innerHTML = "";
       if (!th.messages.length) {
-        addBubble("assistant", t.ai, { text: t.welcome });
-        return;
-      }
-      th.messages.forEach((m, idx) => {
-        const isLastAi = m.role === "model" && idx === th.messages.length - 1;
-        addBubble(m.role === "user" ? "user" : "assistant", m.role === "user" ? t.you : t.ai, m, isLastAi);
-      });
-    }
-
-    function renderAll() {
-      const t = i18n[langSelect.value] || i18n.fi;
-      statusEl.textContent = t.ready;
-      promptEl.placeholder = t.placeholder;
-      sendBtn.textContent = t.send;
-      renderThreads();
-      renderChat();
-    }
-
-    function toGeminiContents(messages) {
-      return messages.map(m => {
-        const parts = [];
-        if (Array.isArray(m.attachments)) {
-          for (const a of m.attachments) {
-            if (a.base64 && (a.isImage || a.mimeType === "application/pdf")) {
-              parts.push({ inlineData: { mimeType: a.mimeType, data: a.base64 } });
-            } else if (a.textContent) {
-              parts.push({ text: `[Tiedosto: ${a.name}]\n${a.textContent.slice(0, 25000)}` });
-            }
-          }
+        const wDiv = document.createElement("div");
+        wDiv.className = "msg assistant";
+        wDiv.innerHTML = `<div class="meta">jokuAI</div><div class="body-text"></div>`;
+        wDiv.querySelector(".body-text").textContent = t.welcome;
+        chatEl.appendChild(wDiv);
+      } else {
+        for (const m of th.messages) {
+          const div = document.createElement("div");
+          div.className = `msg ${m.role === "user" ? "user" : "assistant"}`;
+          div.innerHTML = `<div class="meta">${m.role === "user" ? "Sinä" : "jokuAI"}</div><div class="body-text"></div>`;
+          div.querySelector(".body-text").textContent = m.text;
+          chatEl.appendChild(div);
         }
-        if (m.text) parts.push({ text: m.text });
-        if (!parts.length) parts.push({ text: "(Liitetty tiedosto)" });
-        return { role: m.role === "user" ? "user" : "model", parts };
-      });
-    }
+      }
 
-    function effectiveConfig() {
-      const m = MODES[state.mode] || MODES.chat;
-      const src = m.temperature === null ? state : m;
-      return { temperature: src.temperature, topP: src.topP, topK: src.topK, maxOutputTokens: src.maxOutputTokens };
-    }
+      if (lastError) {
+        const errDiv = document.createElement("div");
+        errDiv.className = "msg error";
+        errDiv.textContent = lastError;
+        chatEl.appendChild(errDiv);
+      }
 
-    function effectiveSystem() {
-      const base = DEFAULT_SYS;
-      const mode = MODES[state.mode] || MODES.chat;
-      const extra = state.mode === "custom" ? (state.customInstruction || "").trim() : mode.prompt;
-      return extra ? `${base}\n\nKäyttäytymisohje (${mode.label}):\n${extra}` : base;
+      chatEl.scrollTop = chatEl.scrollHeight;
     }
-
-    const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000];
-    const RETRY_STATUSES = new Set([500, 502, 503, 504]);
 
     async function askAI(messages) {
-      if (!state || !storageKey) throw new Error("Kirjaudu ensin sisään.");
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL_ID)}:generateContent?key=${encodeURIComponent(LOCKED_API_KEY)}`;
-      const body = JSON.stringify({
-        systemInstruction: { parts: [{ text: effectiveSystem() }] },
-        generationConfig: effectiveConfig(),
-        contents: toGeminiContents(messages)
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: prefs.sysPrompt || DEFAULT_SYS,
+          temperature: parseFloat(prefs.temp) || 0.8,
+          messages
+        })
       });
-
-      let lastError;
-      for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
-        if (!state || !storageKey) throw new Error("Kirjaudu ensin sisään.");
-        let retryable = false;
-        try {
-          const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body });
-
-          const data = await res.json().catch(() => ({}));
-          if (res.ok) {
-            return data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "(Tyhjä vastaus)";
-          }
-          lastError = new Error(data?.error?.message || `HTTP ${res.status}`);
-          retryable = RETRY_STATUSES.has(res.status);
-        } catch (err) {
-          lastError = err;
-          retryable = err instanceof TypeError;
-        }
-        if (!retryable || attempt === RETRY_DELAYS_MS.length) break;
-        const wait = RETRY_DELAYS_MS[attempt] + Math.random() * 1000;
-        statusEl.textContent = `Palvelu on ruuhkainen, yritetään uudelleen (${attempt + 1}/${RETRY_DELAYS_MS.length})...`;
-        await sleep(wait);
-      }
-      throw lastError;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      return data?.reply || "(Tyhjä vastaus)";
     }
 
-    async function runAssistantReply(th) {
-      const t = i18n[langSelect.value] || i18n.fi;
+    async function submitPrompt() {
+      const text = promptEl.value.trim();
+      if (!text || !state || sendBtn.disabled) return;
+      const t = i18n[prefs.lang] || i18n.fi;
+      const th = getActiveThread();
+      if (!th.messages.length) th.title = text.slice(0, 32);
+      th.messages.push({ role: "user", text });
+      lastError = "";
+      promptEl.value = "";
       sendBtn.disabled = true;
       statusEl.textContent = t.thinking;
-      const pendingBody = addBubble("assistant", t.ai, {});
-      pendingBody.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+      renderAll();
       try {
         const reply = await askAI(th.messages);
         th.messages.push({ role: "model", text: reply });
         saveState();
-        renderAll();
       } catch (err) {
-        pendingBody.parentElement.remove();
-        addBubble("error", "Virhe", { text: `API-kutsu epäonnistui: ${err.message}` });
+        lastError = err.message || "Virhe viestin lähetyksessä.";
       } finally {
         statusEl.textContent = t.ready;
         sendBtn.disabled = false;
-        promptEl.focus();
+        renderAll();
       }
     }
 
-    async function regenerateLast() {
-      const th = getActiveThread();
-      if (!th.messages.length || th.messages[th.messages.length - 1].role !== "model") return;
-      th.messages.pop();
-      saveState();
-      renderAll();
-      await runAssistantReply(th);
-    }
-
-    formEl.addEventListener("submit", async (e) => {
+    formEl.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = promptEl.value.trim();
-      if (!text && !pendingAttachments.length) return;
-      const th = getActiveThread();
-      if (!th.messages.length) th.title = (text || pendingAttachments[0].name).slice(0, 32);
-
-      th.messages.push({
-        role: "user",
-        text,
-        attachments: pendingAttachments.map(a => ({ name: a.name, mimeType: a.mimeType, isImage: a.isImage, dataUrl: a.dataUrl, base64: a.base64, textContent: a.textContent }))
-      });
-      pendingAttachments = [];
-      renderAttachmentsPreview();
-      saveState();
-      renderAll();
-
-      promptEl.value = "";
-      promptEl.style.height = "52px";
-      await runAssistantReply(th);
-    });
-
-    let dragCounter = 0;
-    window.addEventListener("dragenter", (e) => {
-      if (e.dataTransfer?.types?.includes("Files")) { dragCounter++; dropOverlay.classList.add("active"); }
-    });
-    window.addEventListener("dragleave", () => {
-      dragCounter = Math.max(0, dragCounter - 1);
-      if (!dragCounter) dropOverlay.classList.remove("active");
-    });
-    window.addEventListener("dragover", (e) => e.preventDefault());
-    window.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      dragCounter = 0;
-      dropOverlay.classList.remove("active");
-      if (e.dataTransfer?.files?.length) await handleFiles(e.dataTransfer.files);
-    });
-
-    attachBtn.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", async () => {
-      if (fileInput.files?.length) await handleFiles(fileInput.files);
-      fileInput.value = "";
-    });
-
-    document.getElementById("newChatBtn").addEventListener("click", () => {
-      const th = createThread((i18n[langSelect.value] || i18n.fi).newChatTitle);
-      state.threads.unshift(th);
-      state.activeId = th.id;
-      saveState();
-      renderAll();
-    });
-    document.getElementById("newChatMobileBtn").addEventListener("click", () => document.getElementById("newChatBtn").click());
-
-    document.getElementById("exportBtn").addEventListener("click", () => {
-      downloadFile("jokuAI-keskustelut.json", JSON.stringify(state.threads, null, 2), "application/json");
-    });
-
-    const modeGrid = document.getElementById("modeGrid");
-    const modeDesc = document.getElementById("modeDesc");
-    const customModeBox = document.getElementById("customModeBox");
-    const customInput = document.getElementById("customInput");
-    let selectedMode = "chat";
-
-    function renderModeButtons() {
-      modeGrid.innerHTML = "";
-      for (const [key, m] of Object.entries(MODES)) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "mode-btn" + (key === selectedMode ? " active" : "");
-        b.setAttribute("role", "radio");
-        b.setAttribute("aria-checked", key === selectedMode ? "true" : "false");
-        b.innerHTML = `<span class="mode-ico">${m.icon}</span><span>${m.label}</span>`;
-        b.addEventListener("click", () => selectMode(key));
-        modeGrid.appendChild(b);
-      }
-      const locked = selectedMode !== "custom";
-      modeDesc.textContent = MODES[selectedMode].desc + (locked ? " Säädöt on lukittu: ne voi muuttaa vain Oma-moodissa." : "");
-      customModeBox.classList.toggle("show", selectedMode === "custom");
-    }
-
-    function applyModeValues() {
-      const m = MODES[selectedMode];
-      const locked = m.temperature !== null;
-      const v = locked ? m : state;
-      tempInput.value = v.temperature;
-      topPInput.value = v.topP;
-      topKInput.value = v.topK;
-      maxTokensInput.value = v.maxOutputTokens;
-      [tempInput, topPInput, topKInput, maxTokensInput].forEach(el => { el.disabled = locked; });
-    }
-
-    function selectMode(key) {
-      selectedMode = key;
-      renderModeButtons();
-      applyModeValues();
-      if (key === "custom") customInput.focus();
-    }
-
-    function fillSettingsInputs() {
-      selectedMode = MODES[state.mode] ? state.mode : "chat";
-      customInput.value = state.customInstruction || "";
-      renderModeButtons();
-      applyModeValues();
-      autoScrollCheck.checked = state.autoScroll;
-    }
-
-    document.getElementById("settingsBtn").addEventListener("click", () => {
-      fillSettingsInputs();
-      settingsModal.classList.add("open");
-    });
-    document.getElementById("closeModalBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
-    document.getElementById("resetDefaultsBtn").addEventListener("click", () => {
-      Object.assign(state, DEFAULT_CONFIG);
-      fillSettingsInputs();
-      saveState();
-    });
-    document.getElementById("wipeHistoryBtn").addEventListener("click", () => {
-      const first = createThread((i18n[langSelect.value] || i18n.fi).newChatTitle);
-      state.threads = [first];
-      state.activeId = first.id;
-      saveState();
-      renderAll();
-      settingsModal.classList.remove("open");
-    });
-    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-      if (selectedMode === "custom") {
-        const t = parseFloat(tempInput.value);
-        const p = parseFloat(topPInput.value);
-        const k = parseInt(topKInput.value, 10);
-        const m = parseInt(maxTokensInput.value, 10);
-        state.temperature = Number.isFinite(t) ? Math.min(2, Math.max(0, t)) : DEFAULT_CONFIG.temperature;
-        state.topP = Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : DEFAULT_CONFIG.topP;
-        state.topK = Number.isFinite(k) ? Math.min(100, Math.max(1, k)) : DEFAULT_CONFIG.topK;
-        state.maxOutputTokens = Number.isFinite(m) ? Math.min(65536, Math.max(64, m)) : DEFAULT_CONFIG.maxOutputTokens;
-      }
-      state.autoScroll = autoScrollCheck.checked;
-      state.mode = selectedMode;
-      state.customInstruction = customInput.value.trim();
-      saveState();
-      settingsModal.classList.remove("open");
+      submitPrompt();
     });
 
     promptEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); formEl.requestSubmit(); }
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submitPrompt();
+      }
     });
-    promptEl.addEventListener("input", () => {
-      promptEl.style.height = "52px";
-      promptEl.style.height = Math.min(promptEl.scrollHeight, 170) + "px";
-    });
-    themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
-    langSelect.addEventListener("change", () => { if (state) renderAll(); });
 
-    const SESSION_KEY = "jokuAI_session_v1";
-    const IDB_NAME = "jokuAI_backup";
-    const idb = () => new Promise((res, rej) => { const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const ownKeys = () => Object.keys(localStorage).filter(k => k.startsWith("jokuAI_") && k !== SESSION_KEY);
-    async function mirrorStore() {
-      try { const db = await idb(); const snap = {}; ownKeys().forEach(k => snap[k] = localStorage.getItem(k)); db.transaction("kv", "readwrite").objectStore("kv").put(snap, "snapshot"); } catch {}
-    }
-    async function restoreStore() {
-      try {
-        const db = await idb();
-        const snap = await new Promise(res => { const q = db.transaction("kv").objectStore("kv").get("snapshot"); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
-        if (snap) for (const [k, v] of Object.entries(snap)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
-      } catch {}
+    function openSettings(scrollToId = null) {
+      document.getElementById("pwMsg").textContent = "";
+      document.getElementById("emailMsg").textContent = "";
+      document.getElementById("accentColorInput").value = prefs.accent;
+      document.getElementById("fontSizeInput").value = prefs.fontSize;
+      document.getElementById("tempInput").value = prefs.temp;
+      document.getElementById("sysPromptInput").value = prefs.sysPrompt;
+      settingsModal.classList.add("open");
+      if (scrollToId) {
+        setTimeout(() => document.getElementById(scrollToId)?.scrollIntoView({ behavior: "smooth" }), 50);
+      }
     }
 
-    async function init() {
-      navigator.storage?.persist?.();
-      await restoreStore();
-      // Käytä aiemmin kirjautuneen käyttäjän keskusteluja, jos niitä on
-      const saved = localStorage.getItem(SESSION_KEY);
-      const userKeys = Object.keys(localStorage).filter(k => k.startsWith(STORAGE_KEY + ":"));
-      if (saved && localStorage.getItem(STORAGE_KEY + ":" + saved)) storageKey = STORAGE_KEY + ":" + saved;
-      else if (userKeys.length) storageKey = userKeys[0];
-      else storageKey = STORAGE_KEY;
-      state = loadState();
+    document.getElementById("openSidebarBtn").addEventListener("click", () => sidebarEl.classList.add("open"));
+    document.getElementById("closeSidebarBtn").addEventListener("click", () => sidebarEl.classList.remove("open"));
+    document.getElementById("newChatBtn").addEventListener("click", () => {
+      const th = createThread();
+      state.threads.unshift(th);
+      state.activeId = th.id;
+      lastError = "";
+      saveState();
       renderAll();
-      promptEl.focus();
-    }
+      sidebarEl.classList.remove("open");
+    });
+    document.getElementById("settingsBtn").addEventListener("click", () => openSettings());
+    document.getElementById("resetEmailTopBtn").addEventListener("click", () => openSettings("changeEmailForm"));
+    document.getElementById("closeModalBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove("open");
+    });
 
-    applyTheme("system");
-    init();
+    document.getElementById("saveCustomBtn").addEventListener("click", () => {
+      prefs.accent = document.getElementById("accentColorInput").value;
+      prefs.fontSize = Math.min(22, Math.max(13, parseInt(document.getElementById("fontSizeInput").value, 10) || 16));
+      prefs.temp = Math.min(2, Math.max(0, parseFloat(document.getElementById("tempInput").value) || 0.8));
+      prefs.sysPrompt = document.getElementById("sysPromptInput").value.trim() || DEFAULT_SYS;
+      savePrefs();
+      applyPrefs();
+      settingsModal.classList.remove("open");
+    });
+
+    langSelect.addEventListener("change", () => {
+      prefs.lang = langSelect.value;
+      savePrefs();
+      applyPrefs();
+      renderAll();
+      if (window.firebaseAuth) window.firebaseAuth.languageCode = prefs.lang;
+    });
+
+    themeSelect.addEventListener("change", () => {
+      prefs.theme = themeSelect.value;
+      savePrefs();
+      applyTheme(prefs.theme);
+    });
+
+    window.startAppForUser = (uid, label) => {
+      storageKey = STORAGE_KEY + ":" + uid;
+      state = loadState();
+      lastError = "";
+      document.getElementById("userChip").textContent = label || uid;
+      document.getElementById("authBackdrop").classList.remove("open");
+      document.getElementById("appRoot").classList.remove("locked");
+      renderAll();
+    };
+    window.lockApp = () => {
+      state = null; storageKey = null; lastError = "";
+      sidebarEl.classList.remove("open");
+      document.getElementById("appRoot").classList.add("locked");
+      document.getElementById("authBackdrop").classList.add("open");
+    };
+
+    applyTheme(prefs.theme);
+    applyPrefs();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, sendPasswordResetEmail, signOut,
+      updatePassword, verifyBeforeUpdateEmail, EmailAuthProvider, reauthenticateWithCredential
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDqWwxKNhMGdoJXOraAV426GqBp6iKQpsE",
+      authDomain: "jokuai-9eba9.firebaseapp.com",
+      projectId: "jokuai-9eba9",
+      storageBucket: "jokuai-9eba9.firebasestorage.app",
+      messagingSenderId: "1075106951678",
+      appId: "1:1075106951678:web:9327845eb71dae917750af",
+      measurementId: "G-FGZGSFHXNL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    auth.languageCode = document.getElementById("langSelect").value || "fi";
+    window.firebaseAuth = auth;
+    const db = getFirestore(app);
+
+    const authMsg = document.getElementById("authMsg");
+    const pwMsg = document.getElementById("pwMsg");
+    const emailMsg = document.getElementById("emailMsg");
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+    const changePwForm = document.getElementById("changePwForm");
+    const changeEmailForm = document.getElementById("changeEmailForm");
+
+    const setMsg = (el, text, cls = "") => { el.textContent = text; el.className = "auth-msg" + (cls ? " " + cls : ""); };
+
+    document.querySelectorAll(".auth-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.tab;
+        document.querySelectorAll(".auth-tab").forEach((t) => t.classList.toggle("active", t === tab));
+        loginForm.classList.toggle("active", target === "login");
+        signupForm.classList.toggle("active", target === "signup");
+        setMsg(authMsg, "");
+      });
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setMsg(authMsg, "Kirjaudutaan sisään...");
+      try {
+        await signInWithEmailAndPassword(auth, loginEmail.value.trim(), loginPassword.value);
+        setMsg(authMsg, "");
+      } catch (err) {
+        setMsg(authMsg, "Kirjautuminen epäonnistui: " + (err?.code || err.message), "err");
+      }
+    });
+
+    signupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const age = parseInt(signupAge.value, 10);
+      if (!Number.isFinite(age) || age < 10) {
+        return setMsg(authMsg, "Ikärajana on vähintään 10 vuotta.", "err");
+      }
+      if (signupPassword.value !== signupPasswordConfirm.value) {
+        return setMsg(authMsg, "Salasanat eivät täsmää.", "err");
+      }
+      const gender = signupGender.value;
+      const country = signupCountry.value;
+
+      setMsg(authMsg, "Luodaan tiliä...");
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, signupEmail.value.trim(), signupPassword.value);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          email: cred.user.email,
+          age,
+          gender,
+          country,
+          createdAt: serverTimestamp()
+        });
+        setMsg(authMsg, "Tili luotu!", "ok");
+      } catch (err) {
+        setMsg(authMsg, "Rekisteröinti epäonnistui: " + (err?.code || err.message), "err");
+      }
+    });
+
+    document.getElementById("resetPassBtn").addEventListener("click", async () => {
+      const email = loginEmail.value.trim();
+      if (!email) return setMsg(authMsg, "Kirjoita ensin sähköpostiosoite.", "warn");
+      try {
+        await sendPasswordResetEmail(auth, email);
+        setMsg(authMsg, "jokuAI-palautuslinkki lähetetty sähköpostiin. Tarkista myös roskaposti.", "ok");
+      } catch (err) {
+        setMsg(authMsg, err?.code || err.message, "err");
+      }
+    });
+
+    changeEmailForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      if (!user) return;
+      const nextEmail = newEmailInput.value.trim();
+      const currPw = emailCurrentPassword.value;
+      if (!nextEmail) return;
+      setMsg(emailMsg, "Lähetetään resetointisähköpostia...");
+      try {
+        if (currPw && user.email) {
+          const cred = EmailAuthProvider.credential(user.email, currPw);
+          await reauthenticateWithCredential(user, cred);
+        }
+        await verifyBeforeUpdateEmail(user, nextEmail);
+        changeEmailForm.reset();
+        setMsg(emailMsg, "Resetointisähköposti lähetetty osoitteeseen " + nextEmail + ". Vahvista vaihto sähköpostin linkistä.", "ok");
+      } catch (err) {
+        setMsg(emailMsg, err?.code === "auth/requires-recent-login"
+          ? "Syötä nykyinen salasanasi vahvistusta varten."
+          : (err?.code || err.message), "err");
+      }
+    });
+
+    changePwForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      if (!user) return;
+      const curr = currentPassword.value;
+      const next = newPassword.value;
+      const confirm = newPasswordConfirm.value;
+      if (next !== confirm) return setMsg(pwMsg, "Uudet salasanat eivät täsmää.", "err");
+      setMsg(pwMsg, "Päivitetään salasanaa...");
+      try {
+        if (curr && user.email) {
+          const cred = EmailAuthProvider.credential(user.email, curr);
+          await reauthenticateWithCredential(user, cred);
+        }
+        await updatePassword(user, next);
+        changePwForm.reset();
+        setMsg(pwMsg, "Salasana vaihdettu onnistuneesti (jokuAI).", "ok");
+      } catch (err) {
+        setMsg(pwMsg, err?.code === "auth/requires-recent-login"
+          ? "Syötä nykyinen salasanasi vahvistusta varten."
+          : (err?.code || err.message), "err");
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+    onAuthStateChanged(auth, (user) => (user ? window.startAppForUser(user.uid, user.email) : window.lockApp()));
   </script>
 </body>
 </html>
